@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SpeedTrack Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;background:#0a0a0f;}
+  body{font-family:'Rajdhani',sans-serif;color:#e0e8ff;display:flex;flex-direction:column;align-items:center;height:100vh;overflow:hidden;user-select:none;}
+  .app{display:flex;flex-direction:column;align-items:center;width:100%;max-width:420px;height:100%;padding:14px 16px 18px;overflow-y:auto;scrollbar-width:none;}
+  .app::-webkit-scrollbar{display:none;}
+  .header{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .app-title{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;letter-spacing:4px;color:#4a9eff;}
+  .top-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+  .unit-toggle{display:flex;background:#0e111a;border:0.5px solid #1e2a40;border-radius:8px;overflow:hidden;}
+  .unit-btn{padding:5px 14px;border:none;background:transparent;color:#445577;font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;cursor:pointer;letter-spacing:1px;}
+  .unit-btn.active{background:#1a3060;color:#4a9eff;}
+  .status-dot{display:flex;align-items:center;gap:6px;font-size:11px;color:#556688;letter-spacing:1px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:#ff4444;transition:background 0.4s;}
+  .dot.active{background:#00e676;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 #00e67666;}50%{box-shadow:0 0 0 5px #00e67611;}}
+  .speedo-wrap{position:relative;width:min(260px,65vw);height:min(260px,65vw);margin:6px 0;flex-shrink:0;}
+  .speedo-svg{width:100%;height:100%;}
+  .speed-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-44%);text-align:center;pointer-events:none;}
+  .speed-value{font-family:'Orbitron',monospace;font-size:clamp(36px,12vw,52px);font-weight:900;line-height:1;color:#fff;transition:color 0.3s;}
+  .speed-unit{font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:500;color:#4a9eff;letter-spacing:3px;margin-top:2px;}
+  .stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:100%;margin:8px 0;}
+  .stat-card{background:#12151f;border:0.5px solid #1e2a40;border-radius:12px;padding:10px 6px;text-align:center;}
+  .stat-label{font-size:9px;color:#445577;letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;}
+  .stat-value{font-family:'Orbitron',monospace;font-size:15px;font-weight:700;color:#c8d8ff;}
+  .stat-sub{font-size:9px;color:#334455;margin-top:1px;}
+  .toggle-btn{margin:6px 0;padding:13px 0;border-radius:40px;border:none;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:3px;cursor:pointer;background:linear-gradient(135deg,#1a4fa8,#2266cc);color:#fff;width:80%;max-width:280px;transition:transform 0.15s;}
+  .toggle-btn.stop{background:linear-gradient(135deg,#8a1a1a,#cc2222);}
+  .toggle-btn:active{transform:scale(0.96);}
+  .reset-btn{background:transparent;border:0.5px solid #1e2a40;color:#445577;font-family:'Rajdhani',sans-serif;font-size:12px;letter-spacing:2px;padding:6px 20px;border-radius:20px;cursor:pointer;margin-bottom:4px;}
+  .coord-bar{width:100%;background:#0a0d14;border:0.5px solid #141b2a;border-radius:8px;padding:7px 12px;font-size:10px;color:#334455;letter-spacing:0.5px;margin:4px 0;font-family:monospace;}
+  .alert-bar{width:100%;border-radius:8px;padding:8px 14px;font-size:12px;letter-spacing:1px;text-align:center;display:none;}
+  .alert-bar.show{display:block;background:#2a1400;color:#ff9944;border:0.5px solid #553300;}
+  .history-title{font-size:10px;letter-spacing:3px;color:#334455;text-transform:uppercase;margin:8px 0 5px;width:100%;}
+  .history-list{width:100%;display:flex;flex-direction:column;gap:5px;}
+  .history-item{background:#0e111a;border:0.5px solid #1a2035;border-radius:8px;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;}
+  .hi-time{color:#334466;font-size:10px;letter-spacing:1px;}
+  .hi-speed{font-family:'Orbitron',monospace;font-size:13px;color:#4a9eff;}
+  .hi-badge{font-size:9px;padding:2px 7px;border-radius:20px;background:#1a2840;color:#4a9eff;letter-spacing:1px;}
+  .hi-badge.warn{background:#2a1a0a;color:#ff9944;}
+  .accuracy-bar{width:100%;display:flex;align-items:center;gap:8px;margin:2px 0;}
+  .acc-label{font-size:10px;color:#334455;letter-spacing:1px;min-width:70px;}
+  .acc-track{flex:1;height:4px;background:#12151f;border-radius:2px;overflow:hidden;}
+  .acc-fill{height:100%;background:#1a4fa8;border-radius:2px;transition:width 0.4s;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="app-title">SPEEDTRACK</div>
+    <div class="top-right">
+      <div class="unit-toggle">
+        <button class="unit-btn active" id="btn-kmh" onclick="setUnit('kmh')">km/h</button>
+        <button class="unit-btn" id="btn-mph" onclick="setUnit('mph')">mph</button>
+      </div>
+      <div class="status-dot">
+        <div class="dot" id="gps-dot"></div>
+        <span id="gps-label">GPS OFF</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="speedo-wrap">
+    <svg class="speedo-svg" viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="ag" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#1a4fa8"/>
+          <stop offset="60%" stop-color="#4a9eff"/>
+          <stop offset="100%" stop-color="#ff4444"/>
+        </linearGradient>
+      </defs>
+      <circle cx="130" cy="130" r="120" fill="none" stroke="#12151f" stroke-width="18"/>
+      <path id="track-arc" d="" fill="none" stroke="#1a2035" stroke-width="14" stroke-linecap="round"/>
+      <path id="speed-arc" d="" fill="none" stroke="url(#ag)" stroke-width="14" stroke-linecap="round"/>
+      <g id="ticks"></g>
+      <g id="needle-group" style="transform-origin:130px 130px;transform:rotate(-135deg);transition:transform 0.4s cubic-bezier(.25,.8,.25,1)">
+        <polygon points="130,52 126,128 134,128" fill="#4a9eff" opacity="0.9"/>
+        <circle cx="130" cy="130" r="10" fill="#0a0a0f" stroke="#4a9eff" stroke-width="2"/>
+        <circle cx="130" cy="130" r="4" fill="#4a9eff"/>
+      </g>
+      <g id="speed-labels" font-family="Orbitron,monospace" font-size="9" fill="#334466" text-anchor="middle"></g>
+    </svg>
+    <div class="speed-center">
+      <div class="speed-value" id="speed-display">0</div>
+      <div class="speed-unit" id="unit-label">KM/H</div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">MAX</div>
+      <div class="stat-value" id="max-speed">0</div>
+      <div class="stat-sub" id="max-unit">km/h</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">AVG</div>
+      <div class="stat-value" id="avg-speed">0</div>
+      <div class="stat-sub" id="avg-unit">km/h</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">DIST</div>
+      <div class="stat-value" id="distance">0.0</div>
+      <div class="stat-sub">km</div>
+    </div>
+  </div>
+
+  <button class="toggle-btn" id="main-btn" onclick="toggleTracking()">START</button>
+  <button class="reset-btn" onclick="resetAll()">RESET</button>
+
+  <div class="accuracy-bar">
+    <span class="acc-label">GPS accuracy</span>
+    <div class="acc-track"><div class="acc-fill" id="acc-fill" style="width:0%"></div></div>
+    <span style="font-size:10px;color:#334455;" id="acc-text">--</span>
+  </div>
+
+  <div class="coord-bar" id="coord-bar">GPS coordinates yahan aayenge...</div>
+  <div class="alert-bar" id="alert-bar">⚠ Speed limit 120 km/h se zyada!</div>
+
+  <div class="history-title">Recent Readings</div>
+  <div class="history-list" id="history-list">
+    <div class="history-item" style="justify-content:center;color:#334455;font-size:11px;">START dabayein — GPS tracking shuru hogi</div>
+  </div>
+</div>
+
+<script>
+let tracking=false,watchId=null,unit='kmh';
+let maxSpeed=0,totalSpeed=0,speedCount=0,totalDist=0;
+let history=[],currentSpeed=0,simInterval=null,simSpeed=0;
+const MAX=200;
+
+function polar(a,r){return[130+r*Math.cos(a),130+r*Math.sin(a)];}
+function arcPath(s,e,r){
+  const[sx,sy]=polar(s,r),[ex,ey]=polar(e,r),lg=(e-s)>Math.PI?1:0;
+  return`M${sx} ${sy} A${r} ${r} 0 ${lg} 1 ${ex} ${ey}`;
+}
+
+function buildDial(){
+  const s=-225*Math.PI/180,e=45*Math.PI/180,r=106;
+  document.getElementById('track-arc').setAttribute('d',arcPath(s,e,r));
+  const tg=document.getElementById('ticks'),lg=document.getElementById('speed-labels');
+  tg.innerHTML='';lg.innerHTML='';
+  for(let i=0;i<=10;i++){
+    const f=i/10,a=s+f*(e-s);
+    const[ix,iy]=polar(a,r-16),[ox,oy]=polar(a,r-5);
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',ix);l.setAttribute('y1',iy);l.setAttribute('x2',ox);l.setAttribute('y2',oy);
+    l.setAttribute('stroke',i===10?'#ff4444':'#2a3a5a');l.setAttribute('stroke-width','1.5');l.setAttribute('stroke-linecap','round');
+    tg.appendChild(l);
+    const[lx,ly]=polar(a,r-30);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',lx);t.setAttribute('y',ly+3);t.textContent=i*20;
+    lg.appendChild(t);
+  }
+  updateArc(0);
+}
+
+function updateArc(kmh){
+  const s=-225*Math.PI/180,e=45*Math.PI/180,r=106,f=Math.min(kmh/MAX,1);
+  const a=s+f*(e-s);
+  document.getElementById('speed-arc').setAttribute('d',f>0.01?arcPath(s,a,r):'');
+  document.getElementById('needle-group').style.transform=`rotate(${-135+f*270}deg)`;
+  const sd=document.getElementById('speed-display');
+  sd.style.color=kmh>120?'#ff6644':kmh>80?'#ffaa44':'#fff';
+}
+
+function toDisp(kmh){return unit==='mph'?kmh*0.621371:kmh;}
+
+function setUnit(u){
+  unit=u;
+  document.getElementById('btn-kmh').classList.toggle('active',u==='kmh');
+  document.getElementById('btn-mph').classList.toggle('active',u==='mph');
+  document.getElementById('unit-label').textContent=u==='kmh'?'KM/H':'MPH';
+  document.getElementById('max-unit').textContent=u==='kmh'?'km/h':'mph';
+  document.getElementById('avg-unit').textContent=u==='kmh'?'km/h':'mph';
+  document.getElementById('speed-display').textContent=Math.round(toDisp(currentSpeed));
+  document.getElementById('max-speed').textContent=Math.round(toDisp(maxSpeed));
+  if(speedCount>0)document.getElementById('avg-speed').textContent=Math.round(toDisp(totalSpeed/speedCount));
+  renderHistory();
+}
+
+function updateDisplay(kmh){
+  currentSpeed=kmh;
+  document.getElementById('speed-display').textContent=Math.round(toDisp(kmh));
+  updateArc(kmh);
+  if(kmh>maxSpeed){maxSpeed=kmh;document.getElementById('max-speed').textContent=Math.round(toDisp(maxSpeed));}
+  if(kmh>0){totalSpeed+=kmh;speedCount++;}
+  if(speedCount>0)document.getElementById('avg-speed').textContent=Math.round(toDisp(totalSpeed/speedCount));
+  document.getElementById('alert-bar').className='alert-bar'+(kmh>120?' show':'');
+}
+
+function addHistory(kmh){
+  const now=new Date();
+  const t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0')+':'+now.getSeconds().toString().padStart(2,'0');
+  history.unshift({t,s:kmh});
+  if(history.length>6)history.pop();
+  renderHistory();
+}
+
+function renderHistory(){
+  const el=document.getElementById('history-list');
+  if(!history.length){el.innerHTML='<div class="history-item" style="justify-content:center;color:#334455;font-size:11px;">START dabayein</div>';return;}
+  el.innerHTML=history.map(h=>{
+    const d=Math.round(toDisp(h.s)),w=h.s>120;
+    return`<div class="history-item"><span class="hi-time">${h.t}</span><span class="hi-speed">${d} <span style="font-size:9px;color:#334">${unit==='kmh'?'km/h':'mph'}</span></span><span class="hi-badge ${w?'warn':''}">${w?'FAST':'NORMAL'}</span></div>`;
+  }).join('');
+}
+
+function resetAll(){
+  maxSpeed=0;totalSpeed=0;speedCount=0;totalDist=0;history=[];currentSpeed=0;
+  updateDisplay(0);
+  document.getElementById('max-speed').textContent='0';
+  document.getElementById('avg-speed').textContent='0';
+  document.getElementById('distance').textContent='0.0';
+  renderHistory();
+}
+
+function startSim(){
+  simSpeed=0;let tick=0;
+  simInterval=setInterval(()=>{
+    tick++;
+    simSpeed+=(Math.random()-0.28)*9;
+    simSpeed=Math.max(0,Math.min(160,simSpeed));
+    updateDisplay(simSpeed);
+    if(tick%4===0)addHistory(simSpeed);
+    totalDist+=simSpeed/3600*0.5;
+    document.getElementById('distance').textContent=totalDist.toFixed(1);
+    document.getElementById('coord-bar').textContent='Simulation | 31.1048° N, 77.1734° E (Solan, HP)';
+    document.getElementById('acc-fill').style.width='60%';
+    document.getElementById('acc-text').textContent='±15m';
+  },500);
+}
+
+function toggleTracking(){
+  tracking=!tracking;
+  const btn=document.getElementById('main-btn'),dot=document.getElementById('gps-dot'),lbl=document.getElementById('gps-label');
+  if(tracking){
+    btn.textContent='STOP';btn.className='toggle-btn stop';
+    dot.className='dot active';lbl.textContent='GPS ON';
+    if(navigator.geolocation){
+      watchId=navigator.geolocation.watchPosition(pos=>{
+        const kmh=pos.coords.speed!=null&&pos.coords.speed>=0?pos.coords.speed*3.6:0;
+        updateDisplay(kmh);addHistory(kmh);
+        totalDist+=kmh/3600*0.5;
+        document.getElementById('distance').textContent=totalDist.toFixed(1);
+        document.getElementById('coord-bar').textContent='Lat:'+pos.coords.latitude.toFixed(5)+'° Lon:'+pos.coords.longitude.toFixed(5)+'°';
+        const acc=pos.coords.accuracy;
+        const pct=Math.max(0,Math.min(100,100-acc));
+        document.getElementById('acc-fill').style.width=pct+'%';
+        document.getElementById('acc-text').textContent='±'+Math.round(acc)+'m';
+      },err=>{
+        lbl.textContent='SIM MODE';
+        startSim();
+      },{enableHighAccuracy:true,maximumAge:0,timeout:12000});
+    } else startSim();
+  } else {
+    btn.textContent='START';btn.className='toggle-btn';
+    dot.className='dot';lbl.textContent='GPS OFF';
+    if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}
+    if(simInterval){clearInterval(simInterval);simInterval=null;}
+    updateDisplay(0);
+    document.getElementById('coord-bar').textContent='GPS coordinates yahan aayenge...';
+    document.getElementById('acc-fill').style.width='0%';
+    document.getElementById('acc-text').textContent='--';
+  }
+}
+
+buildDial();
+</script>
+</body>
+</html>
